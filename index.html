@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pixel art reader!</title>
+<title>16x16 Hierarchical Vision & Occlusion AI</title>
 <style>
   :root {
     --bg: #0f172a;
@@ -27,12 +27,12 @@
   }
 
   h1, h2, h3 { margin-top: 0; font-weight: 600; }
-  h1 { font-size: 1.5rem; color: var(--accent); display: flex; align-items: center; gap: 10px; }
-  h2 { font-size: 1.15rem; border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 16px; }
+  h1 { font-size: 1.5rem; color: var(--accent); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  h2 { font-size: 1.15rem; border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 12px; }
+  h3 { font-size: 0.95rem; margin-bottom: 8px; color: var(--text-muted); }
 
   .container { max-width: 1400px; margin: 0 auto; }
 
-  /* Top Bar / Memory Controls */
   .toolbar {
     display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
     background: var(--surface); padding: 12px 16px; border-radius: 8px;
@@ -51,13 +51,12 @@
   button.success { background: var(--success); color: #000; border-color: var(--success); font-weight: 600; }
   button.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
 
-  input[type="text"], select {
+  input[type="text"] {
     background: var(--bg); color: var(--text); border: 1px solid var(--border);
     padding: 8px 12px; border-radius: 6px; font-size: 0.9rem; width: 100%;
   }
   input[type="file"] { font-size: 0.85rem; color: var(--text-muted); }
 
-  /* Main 3-Column Grid */
   .grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
@@ -67,7 +66,7 @@
 
   .card {
     background: var(--surface); border: 1px solid var(--border);
-    border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 14px;
+    border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 12px;
   }
 
   .canvas-box {
@@ -97,7 +96,6 @@
   .badge.gpu { border-color: var(--success); color: var(--success); }
   .badge.cpu { border-color: var(--warning); color: var(--warning); }
 
-  /* Knowledge Base Lists */
   .kb-list {
     max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
     background: var(--bg); padding: 10px; border-radius: 6px; border: 1px solid var(--border);
@@ -110,11 +108,10 @@
     width: 32px; height: 32px; image-rendering: pixelated; border: 1px solid var(--border); background: #000;
   }
 
-  /* AI Output Box */
   .ai-output {
     background: var(--bg); border: 1px solid var(--accent); border-radius: 6px;
-    padding: 16px; font-family: 'Consolas', 'Courier New', monospace; font-size: 0.9rem;
-    white-space: pre-wrap; color: #e2e8f0; min-height: 140px;
+    padding: 16px; font-family: 'Consolas', 'Courier New', monospace; font-size: 0.88rem;
+    white-space: pre-wrap; color: #e2e8f0; min-height: 150px; overflow-x: auto;
   }
 
   .status-msg { font-size: 0.85rem; color: var(--accent); min-height: 20px; }
@@ -125,7 +122,6 @@
 <body>
 
 <div class="container">
-  <!-- Header & Memory Toolbar -->
   <div class="toolbar">
     <div>
       <h1>
@@ -135,7 +131,7 @@
       <p class="help-text">100% Offline • Exact Pixel Matching • Occlusion & Z-Depth Inference • Local AI Narrative Synthesis</p>
     </div>
     <div class="btn-group">
-      <button class="success" onclick="saveToBrowser()">💾 Save to Browser</button>
+      <button class="success" onclick="saveToBrowser(false)">💾 Save to Browser</button>
       <button onclick="exportBrain()">📤 Export JSON</button>
       <button onclick="document.getElementById('import-file').click()">📥 Import JSON</button>
       <input type="file" id="import-file" accept=".json" style="display:none" onchange="importBrain(event)">
@@ -143,7 +139,6 @@
     </div>
   </div>
 
-  <!-- Main 3-Stage Pipeline -->
   <div class="grid">
     
     <!-- STAGE 1: 16x16 ATOMIC PRIMITIVE TRAINING -->
@@ -169,15 +164,15 @@
 
     <!-- STAGE 2: COMPOSITE & DEPTH / OCCLUSION TRAINING -->
     <div class="card">
-      <h2>2. Train Composite & Depth (>16×16)</h2>
-      <p class="help-text">Upload a larger image (>16×16) containing exact copies of trained atoms (even if overlapping!). The engine calculates pixel visibility to learn depth order.</p>
+      <h2>2. Train Composite & Depth (&gt;16×16)</h2>
+      <p class="help-text">Upload a larger image (&gt;16×16) containing exact copies of trained atoms (even if overlapping!). The engine calculates pixel visibility to learn depth order.</p>
       
       <input type="file" id="comp-upload" accept="image/*" onchange="handleCompUpload(event)">
       
       <div class="canvas-box">
         <canvas id="comp-canvas"></canvas>
       </div>
-      <div id="comp-status" class="status-msg">Waiting for >16×16 image...</div>
+      <div id="comp-status" class="status-msg">Waiting for &gt;16×16 image...</div>
 
       <div class="row">
         <input type="text" id="comp-label" placeholder="What is this group/scene? (e.g., 'Forest Ambush')">
@@ -211,26 +206,22 @@
 
 <script>
 /**
- * ============================================================================
  * 1. DATA STRUCTURES & PERSISTENT STATE
- * ============================================================================
  */
 let knowledgeBase = {
   version: "1.0",
-  atoms: [],       // { id, label, width: 16, height: 16, rgba: [...], previewDataUrl }
-  composites: [],  // { id, label, width, height, detections: [...], depthGraph: [...], previewDataUrl }
-  depthPriors: {}  // { "LabelA > LabelB": count } -> tracks which objects consistently overlap others
+  atoms: [],
+  composites: [],
+  depthPriors: {}
 };
 
-let currentAtomData = null;   // { width, height, rgba, previewDataUrl }
-let currentCompData = null;   // { width, height, rgba, imgElement }
-let currentSceneData = null;  // { width, height, rgba, imgElement }
+let currentAtomData = null;
+let currentCompData = null;
+let currentSceneData = null;
 let gpuDevice = null;
 
 /**
- * ============================================================================
  * 2. HARDWARE ACCELERATION CHECK (WebGPU / CPU Fallback)
- * ============================================================================
  */
 async function initHardware() {
   const badge = document.getElementById('hw-badge');
@@ -250,29 +241,27 @@ async function initHardware() {
   badge.textContent = "⚙️ High-Speed CPU Engine (Offline)";
   badge.className = "badge cpu";
 }
+
 /**
-• ============================================================================
-• 
-	3. IMAGE LOADING & PIXEL EXTRACTION UTILITIES
-• ============================================================================
-*/
+ * 3. IMAGE LOADING & PIXEL EXTRACTION UTILITIES
+ */
 function loadImageFromFile(file) {
-return new Promise((resolve, reject) => {
-const reader = new FileReader();
-reader.onload = (e) => {
-const img = new Image();
-img.onload = () => {
-const offCanvas = document.createElement('canvas');
-offCanvas.width = img.width;
-offCanvas.height = img.height;
-const ctx = offCanvas.getContext('2d', { willReadFrequently: true });
-ctx.imageSmoothingEnabled = false;
-ctx.drawImage(img, 0, 0);
-const imgData = ctx.getImageData(0, 0, img.width, img.height);
-resolve({
-width: img.width,
-height: img.height,
-rgba: Array.from(imgData.data),
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const offCanvas = document.createElement('canvas');
+        offCanvas.width = img.width;
+        offCanvas.height = img.height;
+        const ctx = offCanvas.getContext('2d', { willReadFrequently: true });
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(img, 0, 0);
+        const imgData = ctx.getImageData(0, 0, img.width, img.height);
+        resolve({
+          width: img.width,
+          height: img.height,
+          rgba: Array.from(imgData.data),
 previewDataUrl: offCanvas.toDataURL('image/png'),
 imgElement: img
 });
@@ -280,6 +269,7 @@ imgElement: img
 img.onerror = reject;
 img.src = e.target.result;
 };
+reader.onerror = reject;
 reader.readAsDataURL(file);
 });
 }
@@ -294,10 +284,8 @@ ctx.drawImage(imgElement, 0, 0, canvas.width, canvas.height);
 return scale;
 }
 /**
-• ============================================================================
 • 
 	4. STAGE 1: 16x16 ATOMIC TRAINING
-• ============================================================================
 */
 async function handleAtomUpload(event) {
 const file = event.target.files[0];
@@ -315,7 +303,7 @@ currentAtomData = data;
 const canvas = document.getElementById('atom-canvas');
 drawZoomedPreview(canvas, data.imgElement, 160);
 status.style.color = "var(--success)";
-status.textContent = ✅ Valid 16×16 image loaded. Enter a name and click Train.;
+status.textContent = "✅ Valid 16×16 image loaded. Enter a name and click Train.";
 } catch (err) {
 status.style.color = "var(--danger)";
 status.textContent = "Error loading image.";
@@ -335,7 +323,6 @@ status.style.color = "var(--warning)";
 status.textContent = "⚠️ Please enter what this 16×16 image is.";
 return;
 }
-// Count non-transparent opaque pixels in this atom
 let opaquePixels = 0;
 for (let i = 3; i < currentAtomData.rgba.length; i += 4) {
 if (currentAtomData.rgba[i] > 128) opaquePixels++;
@@ -346,7 +333,7 @@ status.textContent = "❌ Image is completely transparent!";
 return;
 }
 knowledgeBase.atoms.push({
-id: 'atom_' + Date.now() + '_' + Math.floor(Math.random()*1000),
+id: 'atom_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
 label: label,
 width: 16,
 height: 16,
@@ -361,10 +348,8 @@ renderKnowledgeBase();
 saveToBrowser(true);
 }
 /**
-• ============================================================================
 • 
 	5. CORE VISION ALGORITHM: EXACT & OCCLUDED PATTERN MATCHING + DEPTH SOLVER
-• ============================================================================
 */
 function scanImageForAtoms(sceneData, minVisibilityRatio = 0.35) {
 const { width: W, height: H, rgba: S } = sceneData;
@@ -373,17 +358,14 @@ if (W < 16 || H < 16 || knowledgeBase.atoms.length === 0) return detections;
 for (const atom of knowledgeBase.atoms) {
 const A = atom.rgba;
 const totalSolid = atom.opaquePixels;
-// Slide 16x16 window across every pixel coordinate (x, y)
 for (let y = 0; y <= H - 16; y++) {
 for (let x = 0; x <= W - 16; x++) {
 let matchedPixels = 0;
-let occludedPixels = 0;
 let impossibleMismatch = false;
 for (let py = 0; py < 16; py++) {
 for (let px = 0; px < 16; px++) {
 const aIdx = (py * 16 + px) * 4;
 const aAlpha = A[aIdx + 3];
-// Transparent pixels in the 16x16 template are wildcards (ignore background)
 if (aAlpha <= 128) continue;
 const sIdx = ((y + py) * W + (x + px)) * 4;
 const rMatch = A[aIdx] === S[sIdx];
@@ -391,12 +373,8 @@ const gMatch = A[aIdx + 1] === S[sIdx + 1];
 const bMatch = A[aIdx + 2] === S[sIdx + 2];
 if (rMatch && gMatch && bMatch) {
 matchedPixels++;
-} else {
-// Pixel differs: could be covered by another object in front of it!
-occludedPixels++;
 }
 }
-// Early exit optimization if remaining rows cannot possibly reach threshold
 const maxPossible = matchedPixels + (15 - py) * 16;
 if (maxPossible / totalSolid < minVisibilityRatio) {
 impossibleMismatch = true;
@@ -409,13 +387,14 @@ if (visibility >= minVisibilityRatio) {
 detections.push({
 atomId: atom.id,
 label: atom.label,
-x, y,
+x: x,
+y: y,
 width: 16,
 height: 16,
-matchedPixels,
-totalSolid,
-visibility,
-zIndex: 0, // To be computed by Depth Solver
+matchedPixels: matchedPixels,
+totalSolid: totalSolid,
+visibility: visibility,
+zIndex: 0,
 occludedBy: [],
 occludes: []
 });
@@ -424,7 +403,7 @@ occludes: []
 }
 }
 }
-// Non-Maximum Suppression (prevent duplicate detections of the exact same atom at same spot)
+// Non-Maximum Suppression
 const filtered = [];
 detections.sort((a, b) => b.visibility - a.visibility);
 for (const det of detections) {
@@ -435,22 +414,19 @@ Math.abs(existing.y - det.y) < 8
 );
 if (!isDuplicate) filtered.push(det);
 }
-// Resolve Occlusion & Z-Depth Ordering
 resolveDepthAndOcclusion(filtered, sceneData);
 return filtered;
 }
-/**
-• Determines which overlapping sprite is in FRONT vs BEHIND by checking
-• whose exact pixels own the shared intersection zone!
-*/
 function resolveDepthAndOcclusion(detections, sceneData) {
 const { width: W, rgba: S } = sceneData;
-const atomMap = Object.fromEntries(knowledgeBase.atoms.map(a => [a.id, a]));
+const atomMap = {};
+for (const a of knowledgeBase.atoms) {
+atomMap[a.id] = a;
+}
 for (let i = 0; i < detections.length; i++) {
 for (let j = i + 1; j < detections.length; j++) {
 const d1 = detections[i];
 const d2 = detections[j];
-// Check bounding box intersection
 const xOverlapStart = Math.max(d1.x, d2.x);
 const yOverlapStart = Math.max(d1.y, d2.y);
 const xOverlapEnd = Math.min(d1.x + 16, d2.x + 16);
@@ -467,10 +443,9 @@ const idx2 = ((y - d2.y) * 16 + (x - d2.x)) * 4;
 const sIdx = (y * W + x) * 4;
 const solid1 = a1[idx1 + 3] > 128;
 const solid2 = a2[idx2 + 3] > 128;
-// Contested pixel where BOTH sprites have solid colors
 if (solid1 && solid2) {
-const matches1 = (a1[idx1] === S[sIdx] && a1[idx1+1] === S[sIdx+1] && a1[idx1+2] === S[sIdx+2]);
-const matches2 = (a2[idx2] === S[sIdx] && a2[idx2+1] === S[sIdx+1] && a2[idx2+2] === S[sIdx+2]);
+const matches1 = (a1[idx1] === S[sIdx] && a1[idx1 + 1] === S[sIdx + 1] && a1[idx1 + 2] === S[sIdx + 2]);
+const matches2 = (a2[idx2] === S[sIdx] && a2[idx2 + 1] === S[sIdx + 1] && a2[idx2 + 2] === S[sIdx + 2]);
 if (matches1 && !matches2) d1WinsOverlap++;
 else if (matches2 && !matches1) d2WinsOverlap++;
 }
@@ -488,14 +463,11 @@ d2.zIndex += 1;
 }
 }
 }
-// Sort front-to-back (highest zIndex = foreground)
 detections.sort((a, b) => b.zIndex - a.zIndex || b.visibility - a.visibility);
 }
 /**
-• ============================================================================
 • 
 	6. STAGE 2: COMPOSITE & OCCLUSION TRAINING (>16x16)
-• ============================================================================
 */
 async function handleCompUpload(event) {
 const file = event.target.files[0];
@@ -544,7 +516,6 @@ status.style.color = "var(--danger)";
 status.textContent = "❌ No trained 16×16 atoms were found in this image. Make sure it contains exact pixel copies!";
 return;
 }
-// Record learned depth relationships into global depthPriors
 const depthRules = [];
 for (const d of detections) {
 for (const behindLabel of d.occludes) {
@@ -553,7 +524,6 @@ depthRules.push(rule);
 knowledgeBase.depthPriors[rule] = (knowledgeBase.depthPriors[rule] || 0) + 1;
 }
 }
-// Build spatial signature (relative offsets between detected atoms)
 const anchor = detections[0];
 const spatialSignature = detections.map(d => ({
 label: d.label,
@@ -571,7 +541,6 @@ depthRules: [...new Set(depthRules)],
 spatialSignature: spatialSignature,
 previewDataUrl: currentCompData.previewDataUrl
 });
-// Draw bounding boxes on preview
 drawDetectionsOverlay('comp-canvas', currentCompData, detections);
 labelInput.value = "";
 status.style.color = "var(--success)";
@@ -580,10 +549,8 @@ renderKnowledgeBase();
 saveToBrowser(true);
 }
 /**
-• ============================================================================
 • 
 	7. STAGE 3: FULL SCENE ANALYSIS & LOCAL OFFLINE AI ENGINE
-• ============================================================================
 */
 async function handleSceneUpload(event) {
 const file = event.target.files[0];
@@ -616,13 +583,10 @@ return;
 }
 status.style.color = "var(--accent)";
 status.textContent = "⏳ Scanning scene & computing depth layers...";
-// Allow UI to repaint before heavy scan
 await new Promise(r => setTimeout(r, 30));
 const detections = scanImageForAtoms(currentSceneData, 0.30);
 drawDetectionsOverlay('scene-canvas', currentSceneData, detections);
-// Match against learned Composites
 const matchedComposites = matchCompositesInScene(detections);
-// Run Offline Local AI Reasoning & Narrative Generator
 const aiReport = generateLocalAINarrative(currentSceneData, detections, matchedComposites);
 outputBox.textContent = aiReport;
 status.style.color = "var(--success)";
@@ -633,7 +597,6 @@ const matched = [];
 const sceneLabels = sceneDetections.map(d => d.label);
 for (const comp of knowledgeBase.composites) {
 const requiredLabels = comp.detections.map(d => d.label);
-// Check if all constituent atoms of the trained composite exist in this scene
 const tempPool = [...sceneLabels];
 let allPresent = true;
 for (const req of requiredLabels) {
@@ -644,10 +607,10 @@ break;
 }
 tempPool.splice(idx, 1);
 }
-if (allPresent) {
-// Check if spatial arrangement or depth rules match
+if (allPresent && comp.spatialSignature && comp.spatialSignature.length > 0) {
 let exactSpatialMatch = false;
-for (const candidateAnchor of sceneDetections.filter(d => d.label === comp.spatialSignature[0].label)) {
+const anchorLabel = comp.spatialSignature[0].label;
+for (const candidateAnchor of sceneDetections.filter(d => d.label === anchorLabel)) {
 const allOffsetsMatch = comp.spatialSignature.every(sig =>
 sceneDetections.some(sd =>
 sd.label === sig.label &&
@@ -662,7 +625,7 @@ break;
 }
 matched.push({
 label: comp.label,
-exactSpatialMatch,
+exactSpatialMatch: exactSpatialMatch,
 depthRules: comp.depthRules
 });
 }
@@ -673,40 +636,35 @@ function getDepthLayerCount(detections) {
 if (detections.length === 0) return 0;
 return new Set(detections.map(d => d.zIndex)).size;
 }
-/**
-• Offline Symbolic + Spatial Reasoning Engine (Produces structured AI analysis)
-*/
 function generateLocalAINarrative(sceneData, detections, matchedComposites) {
 if (detections.length === 0) {
-return 🤖 AI SCENE REPORT (${sceneData.width}×${sceneData.height}px)\n +
---------------------------------------------------\n +
-No trained 16×16 atoms were detected in this image.\n +
-Tip: Ensure the scene contains exact, unscaled pixel copies of your trained 16×16 sprites.;
+return [
+🤖 AI SCENE REPORT (${sceneData.width}×${sceneData.height}px),
+--------------------------------------------------,
+No trained 16×16 atoms were detected in this image.,
+Tip: Ensure the scene contains exact, unscaled pixel copies of your trained 16×16 sprites.
+].join("\n");
 }
-// Group counts
 const counts = {};
 detections.forEach(d => counts[d.label] = (counts[d.label] || 0) + 1);
 const inventoryStr = Object.entries(counts)
 .map(([k, v]) => ${v}× ${k})
 .join(", ");
-// Depth Layer Breakdown (Front to Back)
 const maxZ = Math.max(...detections.map(d => d.zIndex));
 const depthLines = [];
 detections.forEach((d, idx) => {
-const layerTag = d.zIndex === maxZ && maxZ > 0 ? "FOREGROUND" : (d.zIndex === 0 && maxZ > 0 ? "BACKGROUND" : "MIDGROUND");
+const layerTag = (d.zIndex === maxZ && maxZ > 0) ? "FOREGROUND" : ((d.zIndex === 0 && maxZ > 0) ? "BACKGROUND" : "MIDGROUND");
 const visPct = Math.round(d.visibility * 100);
 let relation = "";
 if (d.occludes.length > 0) relation +=  [In front of: ${[...new Set(d.occludes)].join(", ")}];
 if (d.occludedBy.length > 0) relation +=  [Partially behind: ${[...new Set(d.occludedBy)].join(", ")}];
 depthLines.push(  ${idx + 1}. ${d.label} at (${d.x}, ${d.y}) — ${visPct}% visible | Layer: ${layerTag}${relation});
 });
-// Spatial relationships (Left/Right/Above/Below)
 const spatialNotes = [];
 if (detections.length >= 2) {
 const sortedX = [...detections].sort((a, b) => a.x - b.x);
 spatialNotes.push(Left-to-right layout: ${sortedX.map(d => d.label).join(" → ")}.);
 }
-// High-level Scene Synthesis
 let sceneSummary = "";
 if (matchedComposites.length > 0) {
 const compNames = matchedComposites.map(c => "${c.label}"${c.exactSpatialMatch ? " (Exact Spatial Match)" : " (Component Match)"}).join(", ");
@@ -754,10 +712,8 @@ ctx.fillText(tag, d.x * scale + 3, Math.max(12, d.y * scale - 4));
 });
 }
 /**
-• ============================================================================
 • 
 	8. KNOWLEDGE BASE UI & SAVE / EXPORT / IMPORT SYSTEM
-• ============================================================================
 */
 function renderKnowledgeBase() {
 document.getElementById('atom-count').textContent = knowledgeBase.atoms.length;
@@ -804,7 +760,7 @@ function exportBrain() {
 const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(knowledgeBase, null, 2));
 const dlAnchor = document.createElement('a');
 dlAnchor.setAttribute("href", dataStr);
-dlAnchor.setAttribute("download", vision_model_${new Date().toISOString().slice(0,10)}.json);
+dlAnchor.setAttribute("download", vision_model_${new Date().toISOString().slice(0, 10)}.json);
 document.body.appendChild(dlAnchor);
 dlAnchor.click();
 dlAnchor.remove();
@@ -838,7 +794,6 @@ renderKnowledgeBase();
 document.getElementById('ai-output').textContent = "Memory cleared. Ready to train new 16×16 atoms.";
 }
 }
-// Initialize on page load
 window.addEventListener('DOMContentLoaded', () => {
 initHardware();
 loadFromBrowser();
